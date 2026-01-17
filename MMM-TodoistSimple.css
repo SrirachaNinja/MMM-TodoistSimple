@@ -1,0 +1,105 @@
+/* MMM-TodoistSimple Styles */
+
+.todoist-simple {
+    line-height: 1.6;
+}
+
+.todoist-simple table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.todoist-simple .task-row {
+    transition: opacity 0.3s ease;
+}
+
+.todoist-simple .task-row td {
+    padding: 4px 8px;
+    vertical-align: middle;
+}
+
+/* Priority indicators - Todoist uses 4=highest, 1=lowest (inverted from display) */
+.todoist-simple .priority {
+    width: 20px;
+    text-align: center;
+    font-size: 0.6em;
+}
+
+.todoist-simple .priority-4 {
+    color: #ff6b6b; /* Red - highest priority */
+}
+
+.todoist-simple .priority-3 {
+    color: #ffa94d; /* Orange */
+}
+
+.todoist-simple .priority-2 {
+    color: #4dabf7; /* Blue */
+}
+
+.todoist-simple .priority-1 {
+    color: #868e96; /* Gray - lowest/default priority */
+}
+
+/* Task content */
+.todoist-simple .task-content {
+    text-align: left;
+    padding-right: 16px;
+}
+
+/* Completed tasks celebration */
+.todoist-simple .completed .task-content {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+.todoist-simple .completed .priority,
+.todoist-simple .completed .checkmark {
+    color: #51cf66 !important; /* Green checkmark */
+}
+
+.todoist-simple .checkmark {
+    width: 20px;
+    text-align: center;
+    font-size: 0.8em;
+    color: #51cf66;
+}
+
+/* Due dates */
+.todoist-simple .due-date {
+    text-align: right;
+    white-space: nowrap;
+    opacity: 0.8;
+}
+
+.todoist-simple .due-date.overdue {
+    color: #ff6b6b;
+    font-weight: bold;
+}
+
+.todoist-simple .due-date.today {
+    color: #ffa94d;
+    font-weight: bold;
+}
+
+.todoist-simple .due-date.tomorrow {
+    color: #4dabf7;
+}
+
+.todoist-simple .due-date.this-week {
+    color: #69db7c;
+}
+
+.todoist-simple .due-date.future {
+    color: #868e96;
+}
+
+/* Error and loading states */
+.todoist-simple .error {
+    color: #ff6b6b;
+    font-style: italic;
+}
+
+.todoist-simple .loading {
+    font-style: italic;
+}

@@ -1,0 +1,19 @@
+{
+    "name": "mmm-todoistsimple",
+    "version": "1.0.0",
+    "description": "A lightweight MagicMirror module for Todoist that respects manual sort order",
+    "main": "node_helper.js",
+    "repository": {
+        "type": "git",
+        "url": ""
+    },
+    "keywords": [
+        "MagicMirror",
+        "Todoist",
+        "todo",
+        "tasks"
+    ],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {}
+}
