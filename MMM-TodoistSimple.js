@@ -310,7 +310,7 @@ Module.register("MMM-TodoistSimple", {
     },
 
     formatDueDate: function(due) {
-        var dueDate = new Date(due.date);
+        var parts = due.date.split("-"); var dueDate = new Date(parts[0], parts[1] - 1, parts[2]);
         var today = new Date();
         today.setHours(0, 0, 0, 0);
 
