@@ -94,6 +94,17 @@
     color: #868e96;
 }
 
+/* Subtasks - indented and smaller */
+.todoist-simple .subtask .task-content {
+    padding-left: 30px;
+    font-size: 0.85em !important;
+    opacity: 0.8;
+}
+
+.todoist-simple .subtask .priority {
+    font-size: 0.5em;
+}
+
 /* Error and loading states */
 .todoist-simple .error {
     color: #ff6b6b;

@@ -36,6 +36,7 @@ Module.register("MMM-TodoistSimple", {
     tasks: [],
     previousTaskIds: null,
     completedTasks: [],
+    completedSubtasks: {},
     loaded: false,
     error: null,
 
@@ -70,17 +71,24 @@ Module.register("MMM-TodoistSimple", {
 
     socketNotificationReceived: function(notification, payload) {
         if (notification === "TASKS_RESULT") {
-            this.detectCompletedTasks(payload);
-            this.tasks = payload.slice(0, this.config.maximumEntries);
+            // Only process if this is for our project
+            if (payload.projectId !== this.config.projectId) return;
+
+            var tasks = payload.tasks;
+            this.detectCompletedTasks(tasks);
+            this.tasks = tasks.slice(0, this.config.maximumEntries);
             this.previousTaskIds = new Set();
-            for (var i = 0; i < payload.length; i++) {
-                this.previousTaskIds.add(payload[i].id);
+            for (var i = 0; i < tasks.length; i++) {
+                this.previousTaskIds.add(tasks[i].id);
             }
             this.loaded = true;
             this.error = null;
             this.updateDom();
         } else if (notification === "FETCH_ERROR") {
-            this.error = payload;
+            // Only process if this is for our project
+            if (payload.projectId !== this.config.projectId) return;
+
+            this.error = payload.error;
             this.updateDom();
         }
     },
@@ -105,8 +113,22 @@ Module.register("MMM-TodoistSimple", {
                         break;
                     }
                 }
-                if (completedTask) {
+                // Only add to completed list if it's NOT a subtask
+                // Subtasks will be tracked separately
+                if (completedTask && !completedTask.parent_id) {
                     self.completedTasks.push({
+                        task: completedTask,
+                        completedAt: Date.now()
+                    });
+                } else if (completedTask && completedTask.parent_id) {
+                    // Track completed subtasks separately
+                    if (!self.completedSubtasks) {
+                        self.completedSubtasks = {};
+                    }
+                    if (!self.completedSubtasks[completedTask.parent_id]) {
+                        self.completedSubtasks[completedTask.parent_id] = [];
+                    }
+                    self.completedSubtasks[completedTask.parent_id].push({
                         task: completedTask,
                         completedAt: Date.now()
                     });
@@ -134,7 +156,26 @@ Module.register("MMM-TodoistSimple", {
             }
         });
 
-        if (this.completedTasks.length !== before) {
+        // Also cleanup completed subtasks
+        var subtasksBefore = JSON.stringify(this.completedSubtasks);
+        for (var parentId in this.completedSubtasks) {
+            this.completedSubtasks[parentId] = this.completedSubtasks[parentId].filter(function(ct) {
+                if (self.config.completedUntilMidnight) {
+                    var completedDate = new Date(ct.completedAt);
+                    var today = new Date();
+                    return completedDate.getDate() === today.getDate() &&
+                           completedDate.getMonth() === today.getMonth() &&
+                           completedDate.getFullYear() === today.getFullYear();
+                } else {
+                    return (now - ct.completedAt) < self.config.completedDuration;
+                }
+            });
+            if (this.completedSubtasks[parentId].length === 0) {
+                delete this.completedSubtasks[parentId];
+            }
+        }
+
+        if (this.completedTasks.length !== before || JSON.stringify(this.completedSubtasks) !== subtasksBefore) {
             this.updateDom();
         }
     },
@@ -163,11 +204,47 @@ Module.register("MMM-TodoistSimple", {
             allTasks.push(completedTask);
         }
 
-        // Add active tasks
+        // Organize tasks with subtasks grouped under parents
+        var parentTasks = [];
+        var subtaskMap = {};
+
         for (var j = 0; j < this.tasks.length; j++) {
             var task = this.tasks[j];
-            var activeTask = Object.assign({}, task, { isCompleted: false });
-            allTasks.push(activeTask);
+            if (task.parent_id) {
+                // It's a subtask
+                if (!subtaskMap[task.parent_id]) {
+                    subtaskMap[task.parent_id] = [];
+                }
+                subtaskMap[task.parent_id].push(task);
+            } else {
+                // It's a parent task
+                parentTasks.push(task);
+            }
+        }
+
+        // Add parent tasks and their subtasks
+        for (var p = 0; p < parentTasks.length; p++) {
+            var parent = parentTasks[p];
+            var activeParent = Object.assign({}, parent, { isCompleted: false, isSubtask: false });
+            allTasks.push(activeParent);
+
+            // Add active subtasks for this parent
+            var children = subtaskMap[parent.id];
+            if (children) {
+                for (var c = 0; c < children.length; c++) {
+                    var child = Object.assign({}, children[c], { isCompleted: false, isSubtask: true });
+                    allTasks.push(child);
+                }
+            }
+
+            // Add completed subtasks for this parent (stay under parent, shown as completed)
+            var completedChildren = this.completedSubtasks[parent.id];
+            if (completedChildren) {
+                for (var cc = 0; cc < completedChildren.length; cc++) {
+                    var completedChild = Object.assign({}, completedChildren[cc].task, { isCompleted: true, isSubtask: true });
+                    allTasks.push(completedChild);
+                }
+            }
         }
 
         if (allTasks.length === 0) {
@@ -184,7 +261,7 @@ Module.register("MMM-TodoistSimple", {
         for (var k = 0; k < allTasks.length; k++) {
             var currentTask = allTasks[k];
             var row = document.createElement("tr");
-            row.className = "task-row" + (currentTask.isCompleted ? " completed" : "");
+            row.className = "task-row" + (currentTask.isCompleted ? " completed" : "") + (currentTask.isSubtask ? " subtask" : "");
 
             // Apply fade effect
             if (this.config.fade && k >= fadeStart) {

@@ -34,12 +34,18 @@ module.exports = NodeHelper.create({
 
             const tasks = await response.json();
 
-            // REST API v2 returns tasks in display order - no sorting needed
-            this.sendSocketNotification("TASKS_RESULT", tasks);
+            // Include projectId so each instance can identify its own data
+            this.sendSocketNotification("TASKS_RESULT", {
+                projectId: projectId,
+                tasks: tasks
+            });
 
         } catch (error) {
             console.error("MMM-TodoistSimple: Error fetching tasks:", error.message);
-            this.sendSocketNotification("FETCH_ERROR", error.message);
+            this.sendSocketNotification("FETCH_ERROR", {
+                projectId: projectId,
+                error: error.message
+            });
         }
     }
 });
